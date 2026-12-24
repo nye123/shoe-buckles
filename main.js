@@ -2,6 +2,18 @@
 (function () {
   'use strict';
 
+  // Send a GA4 event when the Google tag is present. GA's inline gtag()
+  // queue is defined in the page head, so calls made before gtag.js finishes
+  // loading are processed once it is ready.
+  function track(eventName, params) {
+    if (typeof window.gtag !== 'function') return;
+    window.gtag('event', eventName, params || {});
+  }
+
+  function tidyText(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim();
+  }
+
   // ---------- Catalogue filters & search ----------
   var grid = document.getElementById('productGrid');
   if (grid) {
@@ -69,6 +81,7 @@
         if (q) label.textContent += ' \u00b7 matching \u201c' + query.trim() + '\u201d';
       }
       if (empty) empty.hidden = shown !== 0;
+      return shown;
     }
 
     filters.forEach(function (button) {
@@ -76,6 +89,7 @@
         active = button.getAttribute('data-filter');
         apply();
         syncUrl();
+        track('filter_click', { filter_name: active });
       });
     });
 
@@ -97,16 +111,23 @@
         } catch (error) {
           /* ignore */
         }
+        track('filter_click', { filter_name: key, source: 'collection_card' });
         var section = document.getElementById('catalogue');
         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     });
 
+    var searchTimer = null;
     if (search) {
       search.addEventListener('input', function () {
         query = search.value;
         apply();
         syncUrl();
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(function () {
+          var term = search.value.trim();
+          if (term.length >= 2) track('search', { search_term: term });
+        }, 900);
       });
     }
 
@@ -145,6 +166,23 @@
     });
   }
 
+  // ---------- GA4 product view ----------
+  if (document.querySelector('.product-page')) {
+    var productTitle = document.getElementById('product-title');
+    var productMeta = document.querySelector('.product-info .eyebrow');
+    var metaText = tidyText(productMeta ? productMeta.textContent : '');
+    var refMatch = metaText.match(/NYE-\d+/);
+    var parts = metaText.split('\u00b7');
+    var category = parts.length > 1 ? parts[parts.length - 1].trim() : '';
+    track('view_item', {
+      items: [{
+        item_id: refMatch ? refMatch[0] : '',
+        item_name: tidyText(productTitle ? productTitle.textContent : document.title),
+        item_category: category
+      }]
+    });
+  }
+
   // ---------- Static "quick enquiry" composer ----------
   // No data is stored or submitted by the website: it simply opens WhatsApp
   // or the visitor's email app with the message already written.
@@ -167,6 +205,8 @@
       }
       if (status) status.textContent = '';
 
+      track('enquiry_submit', { method: channel });
+
       var full = text + '\n\n' + (name ? 'From: ' + name + '\n' : '') + 'Sent from shoe-buckles.com';
       if (channel === 'whatsapp') {
         var waUrl = 'https://wa.me/8613928856601?text=' + encodeURIComponent(full);
@@ -181,4 +221,18 @@
       }
     });
   }
+
+  // ---------- GA4 contact-click events (all WhatsApp / email links) ----------
+  document.addEventListener('click', function (event) {
+    var node = event.target;
+    while (node && node !== document && node.nodeName !== 'A') node = node.parentNode;
+    if (!node || node.nodeName !== 'A') return;
+    var href = node.getAttribute('href') || '';
+    var linkText = tidyText(node.textContent).slice(0, 80);
+    if (href.indexOf('https://wa.me/') === 0) {
+      track('whatsapp_click', { link_text: linkText });
+    } else if (href.indexOf('mailto:') === 0) {
+      track('email_click', { link_text: linkText });
+    }
+  });
 })();
