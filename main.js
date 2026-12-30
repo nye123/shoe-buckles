@@ -21,7 +21,6 @@
     var filters = Array.prototype.slice.call(document.querySelectorAll('.filter[data-filter]'));
     var search = document.getElementById('catalogueSearch');
     var count = document.getElementById('catalogueCount');
-    var label = document.getElementById('catalogueLabel');
     var empty = document.getElementById('catalogueEmpty');
     var clear = document.getElementById('clearFilters');
     var jumpLinks = Array.prototype.slice.call(document.querySelectorAll('[data-jump-filter]'));
@@ -75,10 +74,16 @@
         button.setAttribute('aria-pressed', String(on));
       });
 
-      if (count) count.textContent = 'Showing ' + shown + ' of ' + cards.length + ' styles';
-      if (label) {
-        label.textContent = LABELS[active] || 'All styles';
-        if (q) label.textContent += ' \u00b7 matching \u201c' + query.trim() + '\u201d';
+      if (count) {
+        if (!shown) {
+          count.textContent = 'No matching styles';
+        } else if (active === 'all' && !q) {
+          count.textContent = 'Showing all styles';
+        } else {
+          count.textContent = 'Showing ' + shown + ' matching ' + (shown === 1 ? 'style' : 'styles');
+          if (active !== 'all') count.textContent += ' \u00b7 ' + (LABELS[active] || '');
+          if (q) count.textContent += ' \u00b7 \u201c' + query.trim() + '\u201d';
+        }
       }
       if (empty) empty.hidden = shown !== 0;
       return shown;
