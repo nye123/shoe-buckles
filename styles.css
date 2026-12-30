@@ -448,7 +448,7 @@ button {
 .hero-gallery {
   position: relative;
   display: grid;
-  grid-template-columns: 1.06fr 0.94fr;
+  grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: clamp(0.7rem, 1.2vw, 1rem);
   aspect-ratio: 1 / 1.06;
@@ -473,22 +473,6 @@ button {
 
 .hero-gallery__card:hover img {
   transform: scale(1.035);
-}
-
-.hero-gallery__card--main {
-  grid-row: span 2;
-}
-
-.hero-gallery__card--main img {
-  object-position: center 48%;
-}
-
-.hero-gallery__card--a img {
-  object-position: 38% 50%;
-}
-
-.hero-gallery__card--b img {
-  object-position: 50% 44%;
 }
 
 .hero-gallery__tag {

@@ -27,7 +27,7 @@
 
     var LABELS = {
       all: 'All styles',
-      sculpted: 'Sculpted metal',
+      decorative: 'Decorative buckles',
       crystal: 'Crystal & rhinestone',
       pin: 'Pin buckles',
       chain: 'Chains & charms',
